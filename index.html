@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>进气道畸变快速评估工具 - 单文件版</title>
+  <style>
+:root {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --ink: #17202a;
+  --muted: #657386;
+  --line: #dbe3ee;
+  --accent: #1f6feb;
+  --accent-dark: #174ea6;
+  --warn: #b7791f;
+  --bad: #b42318;
+  --good: #1a7f37;
+  --shadow: 0 10px 24px rgba(23, 32, 42, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+}
+
+.app-header {
+  min-height: 92px;
+  padding: 18px 28px;
+  color: #fff;
+  background: linear-gradient(135deg, #16365f 0%, #235d8f 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow {
+  margin: 0 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+
+h1, h2, p {
+  margin-top: 0;
+}
+
+h1 {
+  margin-bottom: 0;
+  font-size: 26px;
+}
+
+h2 {
+  margin-bottom: 14px;
+  font-size: 17px;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: #fff;
+  background: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-dark);
+}
+
+button.secondary {
+  color: #16365f;
+  background: #fff;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+
+.controls {
+  align-self: start;
+  position: sticky;
+  top: 14px;
+}
+
+.file-drop {
+  display: block;
+  padding: 18px;
+  border: 1px dashed #9fb2c8;
+  border-radius: 8px;
+  background: #f8fbff;
+  cursor: pointer;
+}
+
+.file-drop input {
+  display: none;
+}
+
+.file-drop span {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 800;
+}
+
+label {
+  display: block;
+  margin-bottom: 13px;
+  color: #314156;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+input, select {
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #bfccda;
+  border-radius: 6px;
+  padding: 9px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+small, .panel-title span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.wide {
+  width: 100%;
+  margin: 4px 0 16px;
+}
+
+details {
+  color: #39495c;
+  font-size: 13px;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.workspace {
+  display: grid;
+  gap: 18px;
+}
+
+.status {
+  border-left: 4px solid var(--accent);
+  border-radius: 6px;
+  padding: 12px 14px;
+  background: #eaf2ff;
+  color: #173f70;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.metric {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.metric span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.metric strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 24px;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 18px;
+}
+
+.panel-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+canvas {
+  width: 100%;
+  height: auto;
+  border: 1px solid #edf1f6;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.risk-list {
+  display: grid;
+  gap: 10px;
+}
+
+.risk {
+  border-left: 4px solid var(--good);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #f5fbf7;
+}
+
+.risk.warn {
+  border-color: var(--warn);
+  background: #fff8e8;
+}
+
+.risk.bad {
+  border-color: var(--bad);
+  background: #fff1f0;
+}
+
+.risk strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th, td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #f7f9fc;
+  color: #314156;
+}
+
+@media (max-width: 1120px) {
+  .layout,
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .controls {
+    position: static;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .app-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 16px;
+  }
+
+  .layout {
+    padding: 12px;
+  }
+
+  .grid-2,
+  .metric-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Inlet Distortion Quick Assessment</p>
+      <h1>进气道畸变快速评估工具</h1>
+    </div>
+    <div class="header-actions">
+      <button id="loadSampleBtn" class="secondary">载入样例</button>
+      <button id="exportReportBtn">导出报告</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls">
+      <h2>数据输入</h2>
+      <label class="file-drop" for="csvFile">
+        <input id="csvFile" type="file" accept=".csv,text/csv">
+        <span>选择 CSV 文件</span>
+        <small>需要列：x, y, pt。可选：ps, rho, vx, vy, vz, yaw, pitch, weight。</small>
+      </label>
+
+      <div class="grid-2">
+        <label>
+          参考总压 Pt_ref
+          <input id="ptRef" type="number" step="0.01" placeholder="留空则用面平均 Pt">
+        </label>
+        <label>
+          参考动压 q_ref
+          <input id="qRef" type="number" step="0.01" placeholder="留空则自动估算">
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label>
+          周向扇区宽度
+          <select id="sectorWidth">
+            <option value="30">30 deg</option>
+            <option value="45">45 deg</option>
+            <option value="60" selected>60 deg</option>
+            <option value="90">90 deg</option>
+          </select>
+        </label>
+        <label>
+          径向环带数
+          <input id="ringCount" type="number" min="2" max="12" step="1" value="5">
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label>
+          低压区域阈值
+          <input id="lowPressurePct" type="number" min="0" max="40" step="1" value="5">
+          <small>低于面平均总压的百分比。</small>
+        </label>
+        <label>
+          旋流告警阈值
+          <input id="swirlLimit" type="number" min="0" max="45" step="0.5" value="10">
+          <small>单位：deg。</small>
+        </label>
+      </div>
+
+      <button id="analyzeBtn" class="wide">计算畸变指标</button>
+
+      <details open>
+        <summary>CSV 列说明</summary>
+        <ul>
+          <li><code>x,y</code>：出口截面坐标，工具会自动寻找圆心和半径。</li>
+          <li><code>pt</code>：当地总压。</li>
+          <li><code>ps</code>：当地静压，用于估算动压 <code>q = pt - ps</code>。</li>
+          <li><code>vx,vy,vz</code>：速度分量，用于估算旋流角。</li>
+          <li><code>yaw,pitch</code>：若已有探针换算角度，可直接用于旋流统计。</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="workspace">
+      <div id="status" class="status">请导入 CSV，或点击“载入样例”。</div>
+
+      <section class="metric-grid" id="metricGrid">
+        <article class="metric">
+          <span>点数</span>
+          <strong id="pointCount">-</strong>
+        </article>
+        <article class="metric">
+          <span>面平均压恢复</span>
+          <strong id="recovery">-</strong>
+        </article>
+        <article class="metric">
+          <span>周向畸变 DC</span>
+          <strong id="dcTheta">-</strong>
+        </article>
+        <article class="metric">
+          <span>径向畸变 DR</span>
+          <strong id="drRadial">-</strong>
+        </article>
+        <article class="metric">
+          <span>最大旋流角</span>
+          <strong id="maxSwirl">-</strong>
+        </article>
+        <article class="metric">
+          <span>低压面积占比</span>
+          <strong id="lowArea">-</strong>
+        </article>
+      </section>
+
+      <section class="chart-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <h2>出口面总压分布</h2>
+            <span id="faceLegend"></span>
+          </div>
+          <canvas id="faceCanvas" width="720" height="520"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">
+            <h2>周向平均总压</h2>
+            <span id="sectorInfo"></span>
+          </div>
+          <canvas id="sectorCanvas" width="720" height="520"></canvas>
+        </div>
+      </section>
+
+      <section class="chart-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <h2>径向环带统计</h2>
+            <span id="ringInfo"></span>
+          </div>
+          <canvas id="ringCanvas" width="720" height="420"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-title">
+            <h2>风险摘要</h2>
+          </div>
+          <div id="riskList" class="risk-list">
+            <p>等待计算。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <h2>公式与结果表</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>指标</th>
+                <th>结果</th>
+                <th>说明</th>
+              </tr>
+            </thead>
+            <tbody id="resultTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+const state = {
+  rows: [],
+  fileName: "",
+  result: null
+};
+
+const $ = (id) => document.getElementById(id);
+
+const requiredColumns = ["x", "y", "pt"];
+
+const embeddedSampleCsv = `x,y,pt,ps,vx,vy,vz,weight
+-0.90,-0.30,98720,94350,162,7,-4,1
+-0.90,0.00,98260,94310,160,8,-2,1
+-0.90,0.30,98640,94300,161,8,1,1
+-0.60,-0.60,99580,94420,165,3,-5,1
+-0.60,-0.30,98220,94380,159,10,-7,1
+-0.60,0.00,97480,94330,156,13,-5,1
+-0.60,0.30,98140,94320,158,11,-2,1
+-0.60,0.60,99620,94410,165,3,3,1
+-0.30,-0.90,100160,94550,168,0,-3,1
+-0.30,-0.60,99740,94490,166,2,-6,1
+-0.30,-0.30,97880,94320,157,14,-9,1
+-0.30,0.00,96820,94290,153,17,-6,1
+-0.30,0.30,97690,94310,156,14,-2,1
+-0.30,0.60,99720,94480,166,2,5,1
+-0.30,0.90,100210,94540,168,0,2,1
+0.00,-0.90,100420,94580,169,-1,-2,1
+0.00,-0.60,100050,94520,167,0,-4,1
+0.00,-0.30,98340,94370,159,10,-8,1
+0.00,0.00,97260,94310,154,15,-4,1
+0.00,0.30,98160,94360,158,11,1,1
+0.00,0.60,100090,94510,167,0,4,1
+0.00,0.90,100390,94570,169,-1,2,1
+0.30,-0.90,100220,94550,168,-1,-1,1
+0.30,-0.60,99880,94490,166,1,-3,1
+0.30,-0.30,98960,94420,163,6,-5,1
+0.30,0.00,98680,94400,162,7,-2,1
+0.30,0.30,99210,94430,164,4,1,1
+0.30,0.60,99910,94490,166,1,3,1
+0.30,0.90,100180,94540,168,-1,1,1
+0.60,-0.60,99920,94500,166,0,-2,1
+0.60,-0.30,99440,94470,165,3,-3,1
+0.60,0.00,99280,94450,164,3,-1,1
+0.60,0.30,99520,94470,165,2,1,1
+0.60,0.60,99950,94500,166,0,2,1
+0.90,-0.30,100060,94520,167,-1,-1,1
+0.90,0.00,99980,94510,167,-1,0,1
+0.90,0.30,100040,94520,167,-1,1,1`;
+
+function parseCsv(text) {
+  const lines = text.replace(/\r/g, "").split("\n").filter((line) => line.trim());
+  if (lines.length < 2) throw new Error("CSV 至少需要表头和一行数据。");
+  const headers = splitCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
+  const missing = requiredColumns.filter((col) => !headers.includes(col));
+  if (missing.length) throw new Error(`缺少必要列：${missing.join(", ")}`);
+
+  return lines.slice(1).map((line, index) => {
+    const cells = splitCsvLine(line);
+    const row = { _line: index + 2 };
+    headers.forEach((h, i) => {
+      const value = cells[i] === undefined ? "" : cells[i].trim();
+      row[h] = value === "" ? null : Number(value);
+    });
+    return row;
+  }).filter((row) => Number.isFinite(row.x) && Number.isFinite(row.y) && Number.isFinite(row.pt));
+}
+
+function splitCsvLine(line) {
+  const out = [];
+  let current = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"' && line[i + 1] === '"') {
+      current += '"';
+      i += 1;
+    } else if (ch === '"') {
+      quoted = !quoted;
+    } else if (ch === "," && !quoted) {
+      out.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  out.push(current);
+  return out;
+}
+
+function weightedMean(rows, field) {
+  let sum = 0;
+  let weight = 0;
+  rows.forEach((row) => {
+    if (!Number.isFinite(row[field])) return;
+    const w = Number.isFinite(row.weight) && row.weight > 0 ? row.weight : 1;
+    sum += row[field] * w;
+    weight += w;
+  });
+  return weight > 0 ? sum / weight : NaN;
+}
+
+function analyze() {
+  if (!state.rows.length) {
+    setStatus("请先导入 CSV 数据。", "warn");
+    return;
+  }
+
+  const rows = state.rows.map((row) => ({ ...row }));
+  const cx = weightedMean(rows, "x");
+  const cy = weightedMean(rows, "y");
+  rows.forEach((row) => {
+    const dx = row.x - cx;
+    const dy = row.y - cy;
+    row.r = Math.sqrt(dx * dx + dy * dy);
+    row.theta = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+    if (Number.isFinite(row.ps)) row.q = Math.max(row.pt - row.ps, 0);
+    if (Number.isFinite(row.yaw) || Number.isFinite(row.pitch)) {
+      const yaw = Number.isFinite(row.yaw) ? row.yaw : 0;
+      const pitch = Number.isFinite(row.pitch) ? row.pitch : 0;
+      row.swirl = Math.sqrt(yaw * yaw + pitch * pitch);
+    } else if (Number.isFinite(row.vx) && Number.isFinite(row.vy) && Number.isFinite(row.vz)) {
+      const transverse = Math.sqrt(row.vy * row.vy + row.vz * row.vz);
+      row.swirl = Math.atan2(transverse, Math.abs(row.vx)) * 180 / Math.PI;
+    }
+  });
+
+  const ptAvg = weightedMean(rows, "pt");
+  const ptMin = Math.min(...rows.map((row) => row.pt));
+  const ptMax = Math.max(...rows.map((row) => row.pt));
+  const qAuto = weightedMean(rows.filter((row) => Number.isFinite(row.q)), "q");
+  const ptRefInput = Number($("ptRef").value);
+  const qRefInput = Number($("qRef").value);
+  const ptRef = Number.isFinite(ptRefInput) && ptRefInput > 0 ? ptRefInput : ptAvg;
+  const qRef = Number.isFinite(qRefInput) && qRefInput > 0 ? qRefInput : qAuto;
+  const recovery = ptAvg / ptRef;
+
+  const sectorWidth = Number($("sectorWidth").value);
+  const sectorStats = computeSectorStats(rows, sectorWidth);
+  const worstSector = sectorStats.reduce((min, item) => item.ptAvg < min.ptAvg ? item : min, sectorStats[0]);
+  const dcPt = (ptAvg - worstSector.ptAvg) / ptAvg;
+  const dcQ = Number.isFinite(qRef) && qRef > 0 ? (ptAvg - worstSector.ptAvg) / qRef : NaN;
+
+  const ringCount = clamp(Number($("ringCount").value), 2, 12);
+  const ringStats = computeRingStats(rows, ringCount);
+  const radialSpread = Math.max(...ringStats.map((ring) => ring.ptAvg)) - Math.min(...ringStats.map((ring) => ring.ptAvg));
+  const drPt = radialSpread / ptAvg;
+
+  const lowPct = Number($("lowPressurePct").value) / 100;
+  const lowLimit = ptAvg * (1 - lowPct);
+  const lowArea = rows.filter((row) => row.pt < lowLimit).length / rows.length;
+  const swirlValues = rows.map((row) => row.swirl).filter(Number.isFinite);
+  const swirlAvg = swirlValues.length ? average(swirlValues) : NaN;
+  const swirlMax = swirlValues.length ? Math.max(...swirlValues) : NaN;
+
+  state.result = {
+    rows,
+    center: { x: cx, y: cy },
+    radius: Math.max(...rows.map((row) => row.r)),
+    ptAvg,
+    ptMin,
+    ptMax,
+    ptRef,
+    qRef,
+    recovery,
+    sectorWidth,
+    sectorStats,
+    worstSector,
+    dcPt,
+    dcQ,
+    ringCount,
+    ringStats,
+    drPt,
+    lowArea,
+    lowLimit,
+    swirlAvg,
+    swirlMax
+  };
+
+  renderAll();
+  setStatus(`已完成 ${state.fileName || "当前数据"} 的畸变评估。`, "ok");
+}
+
+function computeSectorStats(rows, width) {
+  const stats = [];
+  for (let start = 0; start < 360; start += width) {
+    const end = start + width;
+    const sectorRows = rows.filter((row) => row.theta >= start && row.theta < end);
+    stats.push({
+      start,
+      end,
+      count: sectorRows.length,
+      ptAvg: sectorRows.length ? weightedMean(sectorRows, "pt") : NaN
+    });
+  }
+  return stats.filter((item) => item.count > 0);
+}
+
+function computeRingStats(rows, count) {
+  const maxR = Math.max(...rows.map((row) => row.r));
+  const stats = [];
+  for (let i = 0; i < count; i += 1) {
+    const inner = i / count * maxR;
+    const outer = (i + 1) / count * maxR;
+    const ringRows = rows.filter((row) => row.r >= inner && (i === count - 1 ? row.r <= outer : row.r < outer));
+    stats.push({
+      ring: i + 1,
+      inner,
+      outer,
+      count: ringRows.length,
+      ptAvg: ringRows.length ? weightedMean(ringRows, "pt") : NaN
+    });
+  }
+  return stats;
+}
+
+function renderAll() {
+  const r = state.result;
+  $("pointCount").textContent = r.rows.length.toLocaleString();
+  $("recovery").textContent = fmt(r.recovery, 4);
+  $("dcTheta").textContent = `${pct(r.dcPt)}${Number.isFinite(r.dcQ) ? ` / ${fmt(r.dcQ, 3)}q` : ""}`;
+  $("drRadial").textContent = pct(r.drPt);
+  $("maxSwirl").textContent = Number.isFinite(r.swirlMax) ? `${fmt(r.swirlMax, 1)} deg` : "无数据";
+  $("lowArea").textContent = pct(r.lowArea);
+
+  $("faceLegend").textContent = `Pt: ${fmt(r.ptMin, 1)} - ${fmt(r.ptMax, 1)}`;
+  $("sectorInfo").textContent = `最差扇区 ${r.worstSector.start}-${r.worstSector.end} deg`;
+  $("ringInfo").textContent = `${r.ringCount} 个径向环带`;
+
+  drawFace($("faceCanvas"), r);
+  drawBarChart($("sectorCanvas"), r.sectorStats.map((s) => `${s.start}-${s.end}`), r.sectorStats.map((s) => s.ptAvg), "总压");
+  drawBarChart($("ringCanvas"), r.ringStats.map((s) => `R${s.ring}`), r.ringStats.map((s) => s.ptAvg), "总压");
+  renderRisk(r);
+  renderTable(r);
+}
+
+function drawFace(canvas, r) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+
+  const pad = 52;
+  const plot = Math.min(w - pad * 2, h - pad * 2);
+  const ox = w / 2;
+  const oy = h / 2;
+  const scale = plot / 2 / r.radius * 0.95;
+  const values = r.rows.map((row) => row.pt);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+
+  ctx.strokeStyle = "#bdc9d8";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(ox, oy, r.radius * scale, 0, Math.PI * 2);
+  ctx.stroke();
+
+  r.rows.forEach((row) => {
+    const x = ox + (row.x - r.center.x) * scale;
+    const y = oy - (row.y - r.center.y) * scale;
+    ctx.fillStyle = colorRamp((row.pt - min) / Math.max(max - min, 1e-9));
+    ctx.beginPath();
+    ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  drawColorLegend(ctx, w - 42, 42, 15, h - 96, min, max);
+  ctx.fillStyle = "#657386";
+  ctx.font = "13px Segoe UI, Arial";
+  ctx.fillText("+Y", ox + 8, oy - r.radius * scale - 12);
+  ctx.fillText("+X", ox + r.radius * scale + 10, oy + 4);
+}
+
+function drawBarChart(canvas, labels, values, yLabel) {
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width;
+  const h = canvas.height;
+  const padL = 62;
+  const padR = 24;
+  const padT = 28;
+  const padB = 58;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+  const finite = values.filter(Number.isFinite);
+  const min = Math.min(...finite);
+  const max = Math.max(...finite);
+  const span = Math.max(max - min, 1e-9);
+  const yMin = min - span * 0.12;
+  const yMax = max + span * 0.12;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  ctx.strokeStyle = "#dbe3ee";
+  ctx.fillStyle = "#657386";
+  ctx.font = "12px Segoe UI, Arial";
+  for (let i = 0; i <= 4; i += 1) {
+    const t = i / 4;
+    const y = padT + plotH * t;
+    const val = yMax - (yMax - yMin) * t;
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(w - padR, y);
+    ctx.stroke();
+    ctx.fillText(fmt(val, 1), 8, y + 4);
+  }
+
+  const slot = plotW / values.length;
+  values.forEach((value, i) => {
+    if (!Number.isFinite(value)) return;
+    const barW = Math.max(8, slot * 0.68);
+    const x = padL + slot * i + (slot - barW) / 2;
+    const y = padT + (yMax - value) / (yMax - yMin) * plotH;
+    ctx.fillStyle = colorRamp((value - min) / Math.max(max - min, 1e-9));
+    ctx.fillRect(x, y, barW, padT + plotH - y);
+    ctx.fillStyle = "#314156";
+    ctx.save();
+    ctx.translate(padL + slot * i + slot / 2, h - 18);
+    ctx.rotate(-Math.PI / 5);
+    ctx.textAlign = "right";
+    ctx.fillText(labels[i], 0, 0);
+    ctx.restore();
+  });
+
+  ctx.fillStyle = "#657386";
+  ctx.fillText(yLabel, padL, 18);
+}
+
+function drawColorLegend(ctx, x, y, width, height, min, max) {
+  for (let i = 0; i < height; i += 1) {
+    ctx.fillStyle = colorRamp(1 - i / height);
+    ctx.fillRect(x, y + i, width, 1);
+  }
+  ctx.strokeStyle = "#bfccda";
+  ctx.strokeRect(x, y, width, height);
+  ctx.fillStyle = "#657386";
+  ctx.font = "12px Segoe UI, Arial";
+  ctx.fillText(fmt(max, 1), x - 48, y + 4);
+  ctx.fillText(fmt(min, 1), x - 48, y + height);
+}
+
+function colorRamp(t) {
+  const stops = [
+    [40, 67, 135],
+    [46, 117, 182],
+    [102, 194, 165],
+    [230, 245, 152],
+    [253, 174, 97],
+    [215, 48, 39]
+  ];
+  const v = clamp(t, 0, 1) * (stops.length - 1);
+  const i = Math.floor(v);
+  const f = v - i;
+  const a = stops[i];
+  const b = stops[Math.min(i + 1, stops.length - 1)];
+  const rgb = a.map((c, idx) => Math.round(c + (b[idx] - c) * f));
+  return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+}
+
+function renderRisk(r) {
+  const limit = Number($("swirlLimit").value);
+  const risks = [];
+  risks.push({
+    level: r.dcPt > 0.08 ? "bad" : r.dcPt > 0.04 ? "warn" : "ok",
+    title: "周向畸变",
+    text: `DC${r.sectorWidth} = ${pct(r.dcPt)}，最差扇区位于 ${r.worstSector.start}-${r.worstSector.end} deg。`
+  });
+  risks.push({
+    level: r.drPt > 0.06 ? "bad" : r.drPt > 0.03 ? "warn" : "ok",
+    title: "径向畸变",
+    text: `径向环带总压扩展量为面平均总压的 ${pct(r.drPt)}。`
+  });
+  risks.push({
+    level: r.lowArea > 0.12 ? "bad" : r.lowArea > 0.05 ? "warn" : "ok",
+    title: "低压区域",
+    text: `${pct(r.lowArea)} 的采样点低于 ${fmt(r.lowLimit, 1)}。`
+  });
+  if (Number.isFinite(r.swirlMax)) {
+    risks.push({
+      level: r.swirlMax > limit ? "bad" : r.swirlAvg > limit * 0.6 ? "warn" : "ok",
+      title: "旋流角",
+      text: `平均 ${fmt(r.swirlAvg, 1)} deg，最大 ${fmt(r.swirlMax, 1)} deg，阈值 ${fmt(limit, 1)} deg。`
+    });
+  }
+  $("riskList").innerHTML = risks.map((risk) => `
+    <div class="risk ${risk.level === "ok" ? "" : risk.level}">
+      <strong>${risk.title}</strong>
+      <span>${risk.text}</span>
+    </div>
+  `).join("");
+}
+
+function renderTable(r) {
+  const rows = [
+    ["面平均总压", fmt(r.ptAvg, 3), "按 weight 列加权；无 weight 时等权。"],
+    ["面平均压恢复", fmt(r.recovery, 5), "PR = mean(Pt) / Pt_ref；Pt_ref 留空时默认 mean(Pt)。"],
+    [`周向畸变 DC${r.sectorWidth}`, pct(r.dcPt), "DC = [mean(Pt) - min(sector mean Pt)] / mean(Pt)。"],
+    ["动压归一周向畸变", Number.isFinite(r.dcQ) ? fmt(r.dcQ, 5) : "无 q_ref", "DCq = [mean(Pt) - min(sector mean Pt)] / q_ref。"],
+    ["径向畸变 DR", pct(r.drPt), "DR = [max(ring mean Pt) - min(ring mean Pt)] / mean(Pt)。"],
+    ["低压面积占比", pct(r.lowArea), "低于设定总压阈值的采样点比例；均匀网格时可近似面积占比。"],
+    ["平均/最大旋流角", Number.isFinite(r.swirlMax) ? `${fmt(r.swirlAvg, 2)} / ${fmt(r.swirlMax, 2)} deg` : "无速度或角度列", "优先使用 yaw/pitch；否则由 vx,vy,vz 估算。"]
+  ];
+  $("resultTable").innerHTML = rows.map((row) => `
+    <tr><td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td></tr>
+  `).join("");
+}
+
+function exportReport() {
+  if (!state.result) {
+    setStatus("还没有可导出的结果，请先计算。", "warn");
+    return;
+  }
+  const r = state.result;
+  const lines = [
+    "# 进气道畸变快速评估报告",
+    "",
+    `数据文件：${state.fileName || "未命名数据"}`,
+    `采样点数：${r.rows.length}`,
+    `面平均总压：${fmt(r.ptAvg, 4)}`,
+    `参考总压：${fmt(r.ptRef, 4)}`,
+    `面平均压恢复：${fmt(r.recovery, 6)}`,
+    `周向畸变 DC${r.sectorWidth}：${pct(r.dcPt)}`,
+    `动压归一周向畸变：${Number.isFinite(r.dcQ) ? fmt(r.dcQ, 6) : "无 q_ref"}`,
+    `最差周向扇区：${r.worstSector.start}-${r.worstSector.end} deg`,
+    `径向畸变 DR：${pct(r.drPt)}`,
+    `低压面积占比：${pct(r.lowArea)}`,
+    `平均旋流角：${Number.isFinite(r.swirlAvg) ? `${fmt(r.swirlAvg, 3)} deg` : "无数据"}`,
+    `最大旋流角：${Number.isFinite(r.swirlMax) ? `${fmt(r.swirlMax, 3)} deg` : "无数据"}`,
+    "",
+    "## 周向扇区统计",
+    "sector_start_deg,sector_end_deg,count,pt_avg",
+    ...r.sectorStats.map((s) => `${s.start},${s.end},${s.count},${fmt(s.ptAvg, 6)}`),
+    "",
+    "## 径向环带统计",
+    "ring,inner_radius,outer_radius,count,pt_avg",
+    ...r.ringStats.map((s) => `${s.ring},${fmt(s.inner, 6)},${fmt(s.outer, 6)},${s.count},${fmt(s.ptAvg, 6)}`)
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "intake-distortion-report.md";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function setStatus(text, type = "ok") {
+  const el = $("status");
+  el.textContent = text;
+  el.style.borderLeftColor = type === "warn" ? "#b7791f" : type === "bad" ? "#b42318" : "#1f6feb";
+  el.style.background = type === "warn" ? "#fff8e8" : type === "bad" ? "#fff1f0" : "#eaf2ff";
+}
+
+function fmt(value, digits = 2) {
+  return Number.isFinite(value) ? Number(value).toFixed(digits) : "-";
+}
+
+function pct(value) {
+  return Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : "-";
+}
+
+function average(values) {
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
+}
+
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), max);
+}
+
+$("csvFile").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    state.rows = parseCsv(await file.text());
+    state.fileName = file.name;
+    state.result = null;
+    setStatus(`已导入 ${file.name}，有效数据点 ${state.rows.length} 个。`);
+  } catch (err) {
+    setStatus(err.message, "bad");
+  }
+});
+
+$("analyzeBtn").addEventListener("click", analyze);
+$("exportReportBtn").addEventListener("click", exportReport);
+$("loadSampleBtn").addEventListener("click", async () => {
+  try {
+    let csvText = embeddedSampleCsv;
+    try {
+      const response = await fetch("samples/sample_exit_plane.csv");
+      if (response.ok) csvText = await response.text();
+    } catch (err) {
+      csvText = embeddedSampleCsv;
+    }
+    state.rows = parseCsv(csvText);
+    state.fileName = "sample_exit_plane.csv";
+    setStatus(`已载入样例数据，有效数据点 ${state.rows.length} 个。`);
+    analyze();
+  } catch (err) {
+    setStatus(`载入样例失败：${err.message}`, "bad");
+  }
+});
+
+</script>
+</body>
+</html>
